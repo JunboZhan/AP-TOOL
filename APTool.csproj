@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <NuGetAudit>false</NuGetAudit>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;dist/**;AUDIO LATENCY/**;AUDIO LATENCY.zip</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="NAudio-LICENSE.txt"/>
+    <Content Include="driver/APVoltASIO.dll" Link="APVoltASIO.dll" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- MediaFoundationReader is only for file decoding. ASIO handles all hardware I/O. -->
+    <PackageDownload Include="NAudio.Wasapi" Version="[2.2.1]" />
+    <Reference Include="NAudio.Wasapi" HintPath="$(NuGetPackageRoot)/naudio.wasapi/2.2.1/lib/netstandard2.0/NAudio.Wasapi.dll" />
+    <PackageDownload Include="NAudio.Asio" Version="[2.2.1]" />
+    <PackageDownload Include="NAudio.Core" Version="[2.2.1]" />
+    <Reference Include="NAudio.Asio" HintPath="$(NuGetPackageRoot)/naudio.asio/2.2.1/lib/netstandard2.0/NAudio.Asio.dll" />
+    <Reference Include="NAudio.Core" HintPath="$(NuGetPackageRoot)/naudio.core/2.2.1/lib/netstandard2.0/NAudio.Core.dll" />
+  </ItemGroup>
+</Project>

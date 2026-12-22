@@ -1,0 +1,2 @@
+// Opt in only when there is no installed ASIO server.
+3 24 "app.manifest"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity version="1.0.0.0" name="APTool.Volt" processorArchitecture="amd64" type="win32"/>
+  <file name="APVoltASIO.dll">
+    <comClass clsid="{B66BBE59-078E-4F67-8E6A-2094F698DAC3}" threadingModel="Both"/>
+  </file>
+</assembly>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SelfContained>false</SelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../APTool.csproj" />
+    <Reference Include="NAudio.Core" HintPath="$(NuGetPackageRoot)/naudio.core/2.2.1/lib/netstandard2.0/NAudio.Core.dll" />
+    <Reference Include="NAudio.Asio" HintPath="$(NuGetPackageRoot)/naudio.asio/2.2.1/lib/netstandard2.0/NAudio.Asio.dll" />
+  </ItemGroup>
+</Project>

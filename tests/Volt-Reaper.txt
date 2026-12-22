@@ -1,0 +1,16 @@
+REAPER 7.61/x64 running=1
+MODE=ASIO
+BSIZE=1024
+SRATE=48000
+IDENT_IN=ASIO AP Volt Float ASIO
+IDENT_OUT=ASIO AP Volt Float ASIO
+Input Volt In 1
+Input Volt In 2
+Input Volt In 3
+Input Volt In 4
+Input Volt In 5
+Input Volt In 6
+Output Volt Out 1
+Output Volt Out 2
+Output Volt Out 3
+Output Volt Out 4

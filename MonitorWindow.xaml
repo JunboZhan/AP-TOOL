@@ -1,0 +1,56 @@
+<Window x:Class="APTool.MonitorWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:APTool"
+ Background="#10151E" Foreground="#F0F4FA" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14"
+ Width="1100" Height="635" MinWidth="855" MinHeight="440" UseLayoutRounding="True">
+ <Window.Resources><ResourceDictionary Source="Theme.xaml"/></Window.Resources>
+ <Grid Background="#10151E">
+  <Grid.RowDefinitions><RowDefinition Height="62"/><RowDefinition/><RowDefinition Height="38"/></Grid.RowDefinitions>
+  <Border Background="#1A2330" Padding="18,0">
+   <DockPanel>
+    <ToggleButton x:Name="Pause" Content="暂停" DockPanel.Dock="Right" Style="{StaticResource MonitorSwitch}" Click="PauseClick" VerticalAlignment="Center"/>
+    <StackPanel Orientation="Horizontal">
+     <TextBlock x:Name="IconLabel" Foreground="{StaticResource Aqua}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,24,0"/>
+     <TextBlock x:Name="LabelA" Style="{StaticResource Caption}" Margin="0,0,8,0"/>
+     <ComboBox x:Name="A" Width="96" SelectionChanged="SettingsChanged"/>
+     <TextBlock x:Name="LabelB" Style="{StaticResource Caption}" Margin="16,0,8,0"/>
+     <ComboBox x:Name="B" Width="153" SelectionChanged="SettingsChanged"/>
+     <TextBlock x:Name="LabelC" Style="{StaticResource Caption}" Margin="16,0,8,0"/>
+     <ComboBox x:Name="C" Width="109" SelectionChanged="SettingsChanged"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Row="1" Margin="14,14,14,0">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="138"/></Grid.ColumnDefinitions>
+   <Border Background="#161F2C" CornerRadius="8" Padding="12">
+    <local:TracePlot x:Name="Plot"/>
+   </Border>
+   <Border Grid.Column="2" CornerRadius="8" Background="#1A2330" Padding="13">
+    <DockPanel>
+     <Button DockPanel.Dock="Bottom" Content="恢复视图" Click="ResetView" Margin="0,8,0,0" Padding="4,6"
+       ToolTip="滚轮缩放 X/Y，Ctrl + 滚轮只缩放 Y。按住左键拖动，双击恢复。"/>
+     <TextBlock x:Name="ChannelTitle" DockPanel.Dock="Top" Text="输入通道" FontWeight="SemiBold" Margin="2,1,0,12"/>
+     <UniformGrid Columns="2" DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <Button Content="全显" Click="AllClick" x:Name="ShowAll" FontSize="12" Padding="3,6" Margin="0,0,3,0"/>
+      <Button Content="全隐" Click="AllClick" FontSize="12" Padding="3,6" Margin="3,0,0,0"/>
+     </UniformGrid>
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Channels"/></ScrollViewer>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="20,0">
+   <CheckBox x:Name="Interpolation" DockPanel.Dock="Left" Content="波形插值" IsChecked="True"
+     VerticalAlignment="Center" VerticalContentAlignment="Center" Foreground="{StaticResource Aqua}"
+     Padding="6,0,0,0" Margin="0,0,20,0" Click="InterpolationClick"
+     ToolTip="用带限插值还原采样点之间的波形。取消勾选后以直线连接原始采样点。"/>
+   <TextBlock x:Name="Info" DockPanel.Dock="Right" Style="{StaticResource Caption}" FontSize="13"/>
+   <StackPanel x:Name="FftUnits" DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,18,0">
+    <TextBlock Text="幅度单位" Style="{StaticResource Caption}" Margin="0,0,8,0"/>
+    <ComboBox x:Name="FftUnit" Width="100" Height="29" SelectionChanged="SettingsChanged"
+     ToolTip="Float 显示单边线性幅度，1.0 对应 0 dBFS"/>
+   </StackPanel>
+   <TextBlock x:Name="StateText" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}" FontSize="13"/>
+  </DockPanel>
+ </Grid>
+</Window>
