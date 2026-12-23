@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Mode.ItemsSource = new[] { "正弦波", "方波", "噪声", "恒定值 (十六进制)", "加载音频文件" };
         Mode.SelectedIndex = 0;
+        thdRecorder.StateChanged += UpdateThdButton;
         Height = Math.Min(Height,SystemParameters.WorkArea.Height);
         Width = Math.Min(Width,SystemParameters.WorkArea.Width);
         LevelPage.IsChecked = true;
@@ -59,6 +60,8 @@ public partial class MainWindow : Window
         Closed += (_,_) =>
         {
             timer.Stop();
+            if (thdRecorder.IsRecording) thdRecorder.Stop("主窗口已关闭，录制已停止。");
+            thdTrend?.Close();
             latency?.Close();
             scope?.Close();
             fft?.Close();
@@ -102,6 +105,7 @@ public partial class MainWindow : Window
         CancelRoute(read);
         if (read)
         {
+            StopThdRecording("输入设备已断开，录制已停止。");
             recorder?.Connect(null,[]);
             if (input != null) input.Input = null;
             if (input != output) input?.Dispose();
@@ -210,6 +214,7 @@ public partial class MainWindow : Window
         if (updating || device == null) return;
         bool read = device == input, write = device == output;
         int[] selectedIn = InChannel.Selected, selectedOut = OutChannel.Selected;
+        if (read) StopThdRecording("输入通道或设置已变更，录制已停止。");
         updating = true;
         driverError = "";
         Session? next = null;
@@ -258,6 +263,7 @@ public partial class MainWindow : Window
     {
         if (read)
         {
+            StopThdRecording("输入通道或设置已变更，录制已停止。");
             ClearMeters();
             recorder?.Connect(input?.Recorder,InChannel.Selected);
             if (input != null)
@@ -650,14 +656,17 @@ public partial class MainWindow : Window
         if (error.Length == 0) error = driverError;
         bool active = input?.Input is { Length: > 0 } || Power.IsChecked == true;
         Light.Fill = error.Length > 0 ? Brushes.Orange : (Brush)FindResource(active ? "Aqua" : "Dim");
-        Status.Text = error.Length > 0 ? error :
-            (input?.Input is not { Length: > 0 } ? "选择输入驱动和通道即可开始测量" : "正在测量   ·   全带宽，去直流") +
+        var text = (input?.Input is not { Length: > 0 } ? "选择输入驱动和通道即可开始测量" : "正在测量   ·   全带宽，去直流") +
             (Power.IsChecked == true ? $"     |     {OutputDescription()}" : "     |     信号输出已关闭");
+        if (thdRecorder.IsRecording) text += "     |     THD+N 录制中";
+        Status.Text = error.Length > 0 ? error : text;
         Status.Foreground = error.Length > 0 ? Brushes.Orange : (Brush)FindResource("Dim");
+        UpdateThdButton();
     }
 
     private void ClearMeters()
     {
+        lastResults = null;
         scope?.Connect([]);
         fft?.Connect([]);
         Chart.Configure([]);
@@ -673,6 +682,9 @@ public partial class MainWindow : Window
         Unit.ItemsSource = thd ? new[] {"%","ppm","dB"} : new[] { level ? "dBFS" : "Hz" };
         Unit.SelectedIndex = thd ? thdUnit : 0;
         Unit.IsEnabled = thd;
+        if (ThdRecord != null && ThdTrendButton != null)
+            ThdRecord.Visibility = ThdTrendButton.Visibility = thd ? Visibility.Visible : Visibility.Collapsed;
+        UpdateThdButton();
     }
 
     private void UnitChanged(object sender,SelectionChangedEventArgs e)
@@ -684,11 +696,15 @@ public partial class MainWindow : Window
 
     private async void Tick(object? sender, EventArgs e)
     {
+        if (thdRecorder.IsRecording &&
+            (input?.Input is not { Length: > 0 } || !thdRecorder.ChannelIDs.SequenceEqual(InChannel.Selected)))
+            StopThdRecording("输入通道或设置已变更，录制已停止。");
+        UpdateThdButton();
         if (updating || analyzing) return;
         CheckDrivers();
         var captures = input?.Input;
         if (captures == null || captures.Length == 0) return;
-        bool levelOnly = LevelPage.IsChecked == true;
+        bool levelOnly = LevelPage.IsChecked == true && !thdRecorder.IsRecording;
         analyzing = true;
         try
         {
@@ -696,7 +712,12 @@ public partial class MainWindow : Window
             await Task.Run(() => Parallel.For(0,captures.Length,
                 new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount-1,1,6) },
                 i => results[i] = captures[i].Read(levelOnly)));
-            if (input?.Input == captures && (!levelOnly || LevelPage.IsChecked == true)) Chart.Set(results);
+            if (input?.Input == captures && (!levelOnly || LevelPage.IsChecked == true))
+            {
+                lastResults = results;
+                Chart.Set(results);
+                if (thdRecorder.IsRecording) FeedThdRecorder(results);
+            }
         }
         catch (Exception ex) { Message(ex.Message); }
         finally { analyzing = false; }

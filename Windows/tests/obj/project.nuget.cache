@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "/VCCZ6uR7n0=",
+  "success": true,
+  "projectFilePath": "/Users/admin/Desktop/TEST_TOOL/AP TOOL/Windows/tests/Verify.csproj",
+  "expectedPackageFiles": [
+    "/Users/admin/.nuget/packages/microsoft.windowsdesktop.app.ref/10.0.16/microsoft.windowsdesktop.app.ref.10.0.16.nupkg.sha512",
+    "/Users/admin/.nuget/packages/microsoft.netcore.app.host.win-x64/10.0.16/microsoft.netcore.app.host.win-x64.10.0.16.nupkg.sha512"
+  ],
+  "logs": []
+}

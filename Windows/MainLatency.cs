@@ -116,6 +116,7 @@ public partial class MainWindow
     internal async Task<string> UseLatencyRack(Func<LatencyRack,Task> run)
     {
         if (updating || input?.Recorder.Active!=null) throw new InvalidOperationException("请先停止录制或等待驱动设置完成");
+        StopThdRecording("往返延迟测试已开始，录制已停止。");
         var rack=CreateRack();
         updating=true;
         Setup.IsEnabled=RefreshDrivers.IsEnabled=false;

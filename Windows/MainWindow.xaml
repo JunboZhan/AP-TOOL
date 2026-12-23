@@ -4,7 +4,7 @@
  xmlns:local="clr-namespace:APTool"
  Title="AP Tool  ·  ASIO 音频测试" Background="#10151E" Foreground="#F0F4FA"
  FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" TextOptions.TextFormattingMode="Display"
- Width="1170" Height="805" MinWidth="960" MinHeight="665" WindowStartupLocation="CenterScreen"
+ Width="1170" Height="805" MinWidth="1000" MinHeight="665" WindowStartupLocation="CenterScreen"
  UseLayoutRounding="True">
  <Window.Resources>
   <ResourceDictionary>
@@ -247,6 +247,15 @@
      <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="44"/><RowDefinition/></Grid.RowDefinitions>
      <DockPanel VerticalAlignment="Center">
       <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+       <Button x:Name="ThdRecord" Click="ThdRecordClick" Padding="9,5" FontSize="12" Margin="0,0,7,0" Visibility="Collapsed" VerticalAlignment="Center"
+         ToolTip="录制一段时间内各输入通道的 THD+N 变化，并打开趋势窗口">
+        <StackPanel Orientation="Horizontal">
+         <Ellipse x:Name="ThdRecordDot" Width="7" Height="7" Fill="#FF788A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+         <TextBlock x:Name="ThdRecordLabel" Text="录制 THD+N"/>
+        </StackPanel>
+       </Button>
+       <Button x:Name="ThdTrendButton" Content="趋势图" Click="ThdTrendClick" Padding="9,5" FontSize="12" Margin="0,0,12,0" Visibility="Collapsed" VerticalAlignment="Center"
+         ToolTip="打开 THD+N 趋势窗口，查看已录制或正在录制的变化曲线"/>
        <TextBlock Text="单位" Style="{StaticResource Caption}" Margin="0,0,10,0"/>
        <ComboBox x:Name="Unit" Width="85" Height="34" SelectionChanged="UnitChanged"/>
       </StackPanel>

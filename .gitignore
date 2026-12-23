@@ -1,4 +1,6 @@
-bin/
-obj/
-tests/*.png
-
+Windows/bin/
+Windows/obj/
+Windows/tests/*.png
+macOS/.build/
+macOS/.swiftpm/
+.DS_Store
