@@ -36,9 +36,9 @@ partial class Verify
                 Check(!VoltPath().StartsWith(AppContext.BaseDirectory,StringComparison.OrdinalIgnoreCase),"use installed DLL");
                 input.SelectedItem=Session.VoltName;
                 Console.WriteLine(Status());
-                Check(input.SelectedIndex==0 && Status().Contains("释放设备"),"busy feedback");
+                Check(Equals(input.SelectedItem,Session.VoltName) && Status().Contains("自动重连") && Status().Contains("释放设备"),"busy feedback");
             }
-            input.SelectedItem=Session.VoltName;
+            WaitForUi(()=>((ChannelPicker)main.FindName("InChannel")).IsEnabled,5000,Status);
             output.SelectedItem=Session.VoltName;
             Check(Equals(input.SelectedItem,Session.VoltName) && Equals(output.SelectedItem,Session.VoltName),Status());
             var channels=(ChannelPicker)main.FindName("InChannel");

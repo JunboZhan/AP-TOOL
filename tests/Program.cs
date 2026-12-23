@@ -95,6 +95,7 @@ partial class Verify
         if (args.FirstOrDefault()=="volt") { VoltStreams(); return; }
         if (args.FirstOrDefault()=="volt-select") { VoltSelect(); return; }
         if (args.FirstOrDefault()=="volt-portable") { VoltPortable(); return; }
+        if (args.FirstOrDefault()=="reconnect") { Reconnect(args[1]); return; }
         if (args.FirstOrDefault()=="latency") { LatencyTests(); return; }
         if (args.FirstOrDefault()=="latency-rate") { LatencyRateHardware(args[1]); return; }
         if (args.FirstOrDefault()=="format")

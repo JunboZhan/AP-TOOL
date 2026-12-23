@@ -221,6 +221,15 @@
           <Setter TargetName="State" Property="Foreground" Value="{StaticResource Aqua}"/>
           <Setter TargetName="B" Property="Background" Value="#174441"/>
          </Trigger>
+         <MultiTrigger>
+          <MultiTrigger.Conditions>
+           <Condition Property="IsChecked" Value="True"/>
+           <Condition Property="Tag" Value="waiting"/>
+          </MultiTrigger.Conditions>
+          <Setter TargetName="State" Property="Text" Value="等待恢复"/>
+          <Setter TargetName="State" Property="Foreground" Value="Orange"/>
+          <Setter TargetName="B" Property="Background" Value="#473924"/>
+         </MultiTrigger>
          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value=".84"/></Trigger>
         </ControlTemplate.Triggers>
        </ControlTemplate>

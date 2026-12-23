@@ -228,9 +228,18 @@ public partial class LatencyWindow : Window
         }
     }
 
+    internal void DriverPending(string name)
+    {
+        if(Busy || !devices.Remove(name))return;
+        results.Clear();
+        SelectGroup(index);
+        Status.Text=$"{name} 正在自动重连，恢复后将同步采样率和缓冲区。";
+    }
+
     internal void SyncDriver(Session? session)
     {
-        if (Busy || session==null || !devices.ContainsKey(session.Name)) return;
+        if (Busy || session==null || !log.Choices.Take(log.Count)
+            .Any(c=>c.Input==session.Name || c.Output==session.Name)) return;
         try { UpdateDevice(session.Inspect()); }
         catch(Exception ex) { Status.Text="请刷新驱动 · "+ex.Message; }
     }

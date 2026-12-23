@@ -13,7 +13,13 @@ public partial class MainWindow
     internal void ReleaseLatencyDrivers(IEnumerable<string> keep)
     {
         var retained=keep.ToHashSet();
-        foreach(string name in latencyOnly.Keys.Where(n=>!retained.Contains(n) || latencyOnly[n].Interrupted).ToArray())
+        foreach(var p in pending.Values.Where(p=>p.Latency && !retained.Contains(p.Name)).ToArray())
+        {
+            p.Latency=false;
+            if(p.Unused)pending.Remove(p.Name);
+            Message();
+        }
+        foreach(string name in latencyOnly.Keys.Where(n=>!retained.Contains(n)).ToArray())
         {
             var device=latencyOnly[name];
             latencyOnly.Remove(name);
@@ -39,6 +45,7 @@ public partial class MainWindow
 
     internal LatencyDevice Describe(string name)
     {
+        if(pending.ContainsKey(name))throw new InvalidOperationException("驱动正在自动重连。");
         if (input?.Name==name) return input.Inspect();
         if (output?.Name==name) return output.Inspect();
         if (latencyOnly.TryGetValue(name,out var held)) return held.Inspect();
@@ -51,8 +58,10 @@ public partial class MainWindow
         foreach(var (name,session) in latencyOnly.ToArray())
         {
             if (rack.Replacement(session) is Session next) latencyOnly[name]=next;
-            else latencyOnly.Remove(name);
+            else QueueRecovery(session,false);
         }
+        if(input!=null && rack.Replacement(input)==null)QueueRecovery(input,false);
+        if(output!=null && rack.Replacement(output)==null)QueueRecovery(output,false);
         var previousIn=input;
         var previousOut=output;
         input=(Session?)rack.Replacement(input);
@@ -76,6 +85,7 @@ public partial class MainWindow
 
     internal LatencyDevice ApplyLatencySetting(LatencyDevice target,bool rateChange)
     {
+        if(pending.ContainsKey(target.Name))throw new InvalidOperationException("驱动正在自动重连。");
         if (updating || (input?.Name==target.Name && input.Recorder.Active!=null))
             throw new InvalidOperationException("请先停止录制或等待驱动设置完成");
         var rack=CreateRack();

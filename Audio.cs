@@ -337,8 +337,40 @@ public sealed class Session : IDisposable, ILatencySession
     private readonly SignalPath path;
     private volatile bool reset, disposed;
     private long lastBuffer;
-    public bool Interrupted => reset || asio.Capabilities.SampleRate != Rate ||
+    public bool Interrupted => disposed || reset || asio.Capabilities.SampleRate != Rate ||
         Environment.TickCount64 - Volatile.Read(ref lastBuffer) > 2500;
+
+    // Some drivers update their control panel without sending an ASIO reset.
+    // Query on the owning STA, never on the audio callback. A preferred block
+    // size is not necessarily the block size requested by this host.
+    private readonly record struct BufferSpec(int Min,int Max,int Preferred,int Step);
+    private BufferSpec reported;
+    private long checkAt;
+
+    private BufferSpec ReadBufferSpec()
+    {
+        asio.Driver.GetBufferSize(out int min,out int max,out int preferred,out int step);
+        return new(min,max,preferred,step);
+    }
+
+    internal bool NeedsReconnect(long now)
+    {
+        if (Interrupted) return true;
+        if (now<checkAt) return false;
+        checkAt=now+1000;
+        try
+        {
+            if (asio.Driver.GetSampleRate()!=Rate || ReadBufferSpec()!=reported) return true;
+            asio.Driver.GetChannels(out int ins,out int outs);
+            return ins!=Inputs.Length || outs!=Outputs.Length;
+        }
+        catch
+        {
+            // Some drivers reject queries during streaming. The reset callback
+            // and audio watchdog stay active without cycling a healthy stream.
+            return Interrupted;
+        }
+    }
 
     public int[] Rates { get; }
     public int[] Sizes { get; }
@@ -396,6 +428,7 @@ public sealed class Session : IDisposable, ILatencySession
             if (!(Rate >= 8000 && Rate <= 384000)) throw new InvalidOperationException("请检查驱动采样率");
             if (rate.HasValue && Rate != rate) throw new InvalidOperationException("驱动未接受所选采样率");
             Rates = SupportedRates(asio);
+            reported = new(caps.BufferMinSize,caps.BufferMaxSize,caps.BufferPreferredSize,caps.BufferGranularity);
             Sizes = BufferChoices(caps.BufferMinSize,caps.BufferMaxSize,caps.BufferPreferredSize,caps.BufferGranularity);
             // AsioDriverExt uses this instance's preferred size in createBuffers.
             if (frames.HasValue && Sizes.Contains(frames.Value)) caps.BufferPreferredSize = frames.Value;
@@ -411,8 +444,11 @@ public sealed class Session : IDisposable, ILatencySession
             Recorder = new(name,(int)Math.Round(Rate),Frames,Inputs,inputs);
             asio.FillBufferCallback = Process;
             lastBuffer = Environment.TickCount64;
-            asio.Start();
             asio.ResetRequestCallback = () => reset = true;
+            asio.Start();
+            checkAt=Environment.TickCount64+1000;
+            try { reported=ReadBufferSpec(); }
+            catch { /* Keep the capabilities reported at initialization. */ }
         }
         catch (Exception ex)
         {

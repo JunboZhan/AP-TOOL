@@ -68,7 +68,12 @@ public partial class MainWindow : Window
         };
     }
 
-    private void Refresh(object sender, RoutedEventArgs e) => Scan();
+    private void Refresh(object sender, RoutedEventArgs e)
+    {
+        if(updating)return;
+        foreach(var p in pending.Values)p.Due=0;
+        Scan();
+    }
 
     private void Scan()
     {
@@ -77,9 +82,10 @@ public partial class MainWindow : Window
         {
             var drivers = Session.Drivers();
             Count.Text = $"已识别 {drivers.Length} 个 ASIO 驱动";
-            InDriver.ItemsSource = OutDriver.ItemsSource = new[] { Placeholder }.Concat(drivers).ToArray();
-            InDriver.SelectedItem = input?.Name ?? Placeholder;
-            OutDriver.SelectedItem = output?.Name ?? Placeholder;
+            InDriver.ItemsSource = OutDriver.ItemsSource = new[] { Placeholder }.Concat(drivers)
+                .Concat(pending.Keys).Concat(new[]{input?.Name,output?.Name}.OfType<string>()).Distinct().ToArray();
+            InDriver.SelectedItem = input?.Name ?? Waiting(true)?.Name ?? Placeholder;
+            OutDriver.SelectedItem = output?.Name ?? Waiting(false)?.Name ?? Placeholder;
             if (InDriver.SelectedIndex < 0) Disconnect(true);
             if (OutDriver.SelectedIndex < 0) Disconnect(false);
             ShowChannels(true);
@@ -93,6 +99,7 @@ public partial class MainWindow : Window
 
     private void Disconnect(bool read)
     {
+        CancelRoute(read);
         if (read)
         {
             recorder?.Connect(null,[]);
@@ -118,29 +125,42 @@ public partial class MainWindow : Window
         updating = true;
         bool read = sender == InDriver;
         string name = (string)((ComboBox)sender).SelectedItem;
-        bool wasOn = Power.IsChecked == true;
+        bool wasOn = Power.IsChecked == true && Waiting(false)==null;
         driverError = "";
         try
         {
             Disconnect(read);
             if (name != Placeholder && name != null)
             {
-                Session? other = read ? output : input;
-                Session device = other?.Name == name ? other :
-                    latencyOnly.Remove(name,out var held) ? held : new(name);
-                if (read) input = device;
-                else output = device;
-                if ((read ? device.Inputs : device.Outputs).Length == 0)
-                    throw new InvalidOperationException(read ? "没有输入通道" : "没有输出通道");
-                ((ComboBox)sender).SelectedItem = name;
-                if (!read) Power.IsChecked = wasOn;
+                if(pending.TryGetValue(name,out var request))
+                {
+                    JoinRecovery(request,read);
+                }
+                else
+                {
+                    Session? other = read ? output : input;
+                    Session device = other?.Name == name ? other :
+                        latencyOnly.Remove(name,out var held) ? held : new(name);
+                    if (read) input = device;
+                    else output = device;
+                    if ((read ? device.Inputs : device.Outputs).Length == 0)
+                        throw new InvalidOperationException(read ? "没有输入通道" : "没有输出通道");
+                    ((ComboBox)sender).SelectedItem = name;
+                    if (!read) Power.IsChecked = wasOn;
+                }
             }
         }
         catch (Exception ex)
         {
+            bool retry=(read ? input : output)==null && name!=Placeholder && !string.IsNullOrEmpty(name);
             Disconnect(read);
-            driverError = name == Session.VoltName ? ex.Message :
-                $"无法打开 {name}，请检查设备连接或占用情况。 {ex.Message}";
+            if(retry)
+            {
+                var request=pending[name]=new(name,0);
+                request.Failed(ex,Environment.TickCount64);
+                JoinRecovery(request,read);
+            }
+            else driverError = $"无法打开 {name}。 {ex.Message}";
         }
         finally
         {
@@ -155,7 +175,8 @@ public partial class MainWindow : Window
     {
         var device = read ? input : output;
         var box = read ? InChannel : OutChannel;
-        box.Configure(read ? device?.Inputs : device?.Outputs,restore);
+        if(Waiting(read)!=null)box.IsEnabled=false;
+        else box.Configure(read ? device?.Inputs : device?.Outputs,restore);
         var rate = read ? InRate : OutRate;
         var buffer = read ? InBuffer : OutBuffer;
         var panel = read ? InPanel : OutPanel;
@@ -205,21 +226,21 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            driverError = $"驱动无法重新启动，请重新选择。 {ex.Message}";
+            QueueRecovery(device,false);
+            pending[device.Name].Error=ex.Message;
+            Message();
         }
         finally
         {
-            if (read)
+            if (read && next!=null)
             {
                 input = next;
-                if (next == null) InDriver.SelectedIndex = 0;
                 ShowChannels(true,selectedIn);
                 Route(true);
             }
-            if (write)
+            if (write && next!=null)
             {
                 output = next;
-                if (next == null) OutDriver.SelectedIndex = 0;
                 ShowChannels(false,selectedOut);
                 Route(false);
             }
@@ -477,6 +498,12 @@ public partial class MainWindow : Window
 
     private void PowerClick(object sender, RoutedEventArgs e)
     {
+        if(Waiting(false)!=null)
+        {
+            Power.IsChecked=false;
+            Message();
+            return;
+        }
         if (output == null || OutChannel.Selected.Length == 0)
         {
             Power.IsChecked = false;
@@ -619,6 +646,7 @@ public partial class MainWindow : Window
 
     private void Message(string error = "")
     {
+        if (error.Length==0 && pending.Count>0)error=RecoveryStatus();
         if (error.Length == 0) error = driverError;
         bool active = input?.Input is { Length: > 0 } || Power.IsChecked == true;
         Light.Fill = error.Length > 0 ? Brushes.Orange : (Brush)FindResource(active ? "Aqua" : "Dim");
@@ -657,16 +685,7 @@ public partial class MainWindow : Window
     private async void Tick(object? sender, EventArgs e)
     {
         if (updating || analyzing) return;
-        if (input?.Interrupted == true || output?.Interrupted == true)
-        {
-            updating = true;
-            if (input?.Interrupted == true) { Disconnect(true); ShowChannels(true); }
-            if (output?.Interrupted == true) { Disconnect(false); ShowChannels(false); }
-            updating = false;
-            driverError = "ASIO 数据流中断或采样率已更改，请重新选择驱动。";
-            Message();
-            return;
-        }
+        CheckDrivers();
         var captures = input?.Input;
         if (captures == null || captures.Length == 0) return;
         bool levelOnly = LevelPage.IsChecked == true;
